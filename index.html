@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GoFit Ultra - Final Selected Edition</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --accent: #007AFF; /* Neon Blue */
+            --bg: #000000;    /* Pure Black */
+            --card: rgba(255, 255, 255, 0.05); 
+            --text: #FFFFFF;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body { font-family: 'Outfit', sans-serif; background: #000; margin: 0; color: var(--text); overflow: hidden; display: flex; justify-content: center; height: 100vh; }
+
+        .app-container {
+            width: 100%; max-width: 480px; height: 100vh; background: var(--bg);
+            position: relative; display: flex; flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,122,255,0.15);
+        }
+
+        /* --- 1. Fixed Branded Header with Full SVG Logo --- */
+        .app-header {
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px; padding: 30px 0 10px; z-index: 1001;
+        }
+
+        .brand-logo-svg {
+            width: 35px; height: 35px;
+            filter: drop-shadow(0 0 8px var(--accent));
+        }
+
+        .brand-name { font-size: 1.4rem; font-weight: 800; color: var(--text); letter-spacing: -0.5px; text-transform: uppercase; }
+
+        /* --- UI Elements --- */
+        .ui-element { z-index: 1000; position: relative; }
+
+        /* --- Stylish Circular Timer Section (Adjusted padding for header) --- */
+        .timer-section { display: flex; justify-content: center; align-items: center; padding: 25px 0 20px; z-index: 1000; }
+        .timer-circle { position: relative; width: 210px; height: 210px; display: flex; justify-content: center; align-items: center; }
+        .timer-display { text-align: center; z-index: 2; }
+        .timer-display h2 { font-size: 2.2rem; margin: 0; font-weight: 800; letter-spacing: -1px; }
+        .timer-display p { font-size: 0.6rem; margin: 0; color: #888; text-transform: uppercase; letter-spacing: 2px; }
+
+        svg.timer-svg { position: absolute; transform: rotate(-90deg); width: 210px; height: 210px; }
+        circle { fill: none; stroke-width: 10; stroke-linecap: round; stroke: rgba(255,255,255,0.05); }
+        .progress-ring {
+            stroke: var(--accent);
+            stroke-dasharray: 597; stroke-dashoffset: 597;
+            transition: stroke-dashoffset 1s linear;
+            filter: drop-shadow(0 0 12px var(--accent));
+        }
+
+        /* --- 4-Column Grid Stats Dashboard --- */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 8px; padding: 0 15px; z-index: 1000;
+        }
+
+        .meter-card {
+            background: var(--card); padding: 15px 5px; border-radius: 18px; 
+            text-align: center; border: 1px solid var(--border);
+        }
+
+        .meter-card h4 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text); }
+        .meter-card p { margin: 2px 0 0; font-size: 0.5rem; color: #888; text-transform: uppercase; font-weight: 600; }
+
+        /* --- Dark Map Integration --- */
+        #map { 
+            flex-grow: 1; width: 100%; margin-top: -30px; 
+            mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+            position: relative; z-index: 500;
+        }
+
+        /* --- Controls & Settings --- */
+        .controls { padding: 20px 25px 35px; background: linear-gradient(to top, #000 80%, transparent); margin-top: auto; }
+        .goal-input { 
+            display: flex; justify-content: space-between; margin-bottom: 25px;
+            background: var(--card); padding: 12px 20px; border-radius: 15px; font-size: 0.9rem;
+            border: 1px solid var(--border);
+        }
+        .goal-input input { background: none; border: none; color: #fff; width: 45px; text-align: center; font-family: inherit; font-weight: 700; font-size: 0.9rem; }
+
+        .btn-main {
+            width: 100%; padding: 18px; border-radius: 50px; border: none;
+            font-size: 1.1rem; font-weight: 700; color: #fff; cursor: pointer;
+            background: var(--accent); box-shadow: 0 10px 40px rgba(0,122,255,0.4);
+            transition: 0.3s;
+        }
+        .btn-main.active { background: #FF3B30; box-shadow: 0 10px 40px rgba(255,59,48,0.4); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header class="app-header">
+        <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 80L40 40L60 60L80 20" stroke="#007AFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="80" cy="20" r="10" fill="#007AFF"/>
+            <path d="M10 90H90" stroke="#333" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-name">GoFit Ultra</div>
+    </header>
+
+    <section class="timer-section">
+        <div class="timer-circle">
+            <svg class="timer-svg">
+                <circle cx="105" cy="105" r="95"></circle>
+                <circle cx="105" cy="105" r="95" class="progress-ring" id="ring"></circle>
+            </svg>
+            <div class="timer-display">
+                <h2 id="time">00:00</h2>
+                <p>Duration</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="stats-grid ui-element">
+        <div class="meter-card"><h4 id="speed">0.0</h4><p>Speed</p></div>
+        <div class="meter-card"><h4 id="dist">0.00</h4><p>Dist km</p></div>
+        <div class="meter-card"><h4 id="steps">0</h4><p>Steps</p></div>
+        <div class="meter-card"><h4 id="cal">0</h4><p>Kcal</p></div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="controls ui-element">
+        <div class="goal-input">
+            <span>DAILY GOAL</span>
+            <span><input type="number" id="target" value="2"> KM</span>
+        </div>
+        <button class="btn-main" id="btn" onclick="toggleTracking()">START TRACKING</button>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Technical variables for GoFit Ultra logic
+    let map, marker, path, watchID, timerInterval, startTime, isRunning = false;
+    let distance = 0, lastPos = null;
+
+    // Initialization
+    window.onload = () => { initMap(); };
+
+    function initMap() {
+        map = L.map('map', { zoomControl: false, attributionControl: false }).setView([20, 78], 5);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+        path = L.polyline([], {color: '#007AFF', weight: 6, opacity: 0.8}).addTo(map);
+        marker = L.circleMarker([0,0], {radius: 6, color: '#fff', fillColor: '#007AFF', fillOpacity: 1, weight: 3}).addTo(map);
+    }
+
+    // Modern Features
+    function toggleTracking() {
+        const btn = document.getElementById('btn');
+        const ring = document.getElementById('ring');
+
+        if (!isRunning) {
+            isRunning = true; btn.innerText = "FINISH ACTIVITY"; btn.classList.add('active');
+            speak("Activity started."); resetStats();
+            startTime = new Date(); timerInterval = setInterval(updateTimer, 1000);
+            watchID = navigator.geolocation.watchPosition(updateTrack, handleError, {enableHighAccuracy: true});
+            ring.style.strokeDashoffset = 597; // Reset progress ring animation for 210px circle
+        } else {
+            isRunning = false; btn.innerText = "START TRACKING"; btn.classList.remove('active');
+            speak(`Workout complete.`);
+            clearInterval(timerInterval); navigator.geolocation.clearWatch(watchID);
+        }
+    }
+
+    function resetStats() {
+        distance = 0; lastPos = null;
+        document.getElementById('dist').innerText = "0.00";
+        document.getElementById('steps').innerText = "0";
+        document.getElementById('cal').innerText = "0";
+        document.getElementById('time').innerText = "00:00";
+        document.getElementById('speed').innerText = "0.0";
+        path.setLatLngs([]);
+    }
+
+    function updateTimer() {
+        let diff = Math.floor((new Date() - startTime) / 1000);
+        let m = Math.floor(diff/60).toString().padStart(2,'0');
+        let s = (diff%60).toString().padStart(2,'0');
+        document.getElementById('time').innerText = `${m}:${s}`;
+        
+        const ring = document.getElementById('ring');
+        let offset = 597 - ( (diff % 60) / 60) * 597; // Complete full ring in 60s for 210px circle
+        ring.style.strokeDashoffset = offset;
+    }
+
+    function updateTrack(pos) {
+        const { latitude, longitude, speed } = pos.coords;
+        const current = [latitude, longitude];
+        map.setView(current, 17); marker.setLatLng(current); path.addLatLng(current);
+
+        document.getElementById('speed').innerText = speed ? (speed * 3.6).toFixed(1) : "0.0";
+
+        if (lastPos) {
+            let d = calculateDistance(lastPos[0], lastPos[1], latitude, longitude);
+            distance += d;
+            document.getElementById('dist').innerText = distance.toFixed(2);
+            document.getElementById('cal').innerText = Math.round(distance * 70 * 1.036);
+            document.getElementById('steps').innerText = Math.floor(distance * 1350); 
+        }
+        lastPos = current;
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; const dLat = (lat2-lat1)*Math.PI/180; const dLon = (lon2-lon1)*Math.PI/180;
+        const a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function speak(txt) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); }
+    function handleError(err) { console.warn("GPS Error: ", err.message); }
+</script>
+</body>
+</html>
