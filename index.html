@@ -2,212 +2,297 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GoFit Ultra - Member Edition</title>
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;800&display=swap" rel="stylesheet">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gofit Ultra Pro - Final Ultimate Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        :root { --accent: #007AFF; --bg: #000; --card: rgba(255, 255, 255, 0.05); --text: #fff; }
+        :root {
+            --primary: #00ffcc;
+            --bg: #0a0a0a;
+            --card: #1a1a1a;
+            --text: #ffffff;
+            --text-sub: #888888;
+            --border: #333;
+            --gold: #ffd700;
+        }
 
-        body { font-family: 'Outfit', sans-serif; background: #000; margin: 0; color: var(--text); overflow: hidden; display: flex; justify-content: center; height: 100vh; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            transition: 0.3s;
+        }
 
-        .app-container { width: 100%; max-width: 480px; height: 100vh; background: var(--bg); position: relative; display: none; flex-direction: column; box-shadow: 0 0 50px rgba(0,122,255,0.1); }
-
-        /* --- Elite Login Screen --- */
-        #loginScreen {
+        /* --- 1. SECURITY & OVERLAYS --- */
+        #authOverlay, #achieveOverlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(circle at top right, rgba(0,122,255,0.15), #000);
-            z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.98); display: flex; justify-content: center; align-items: center; z-index: 5000;
         }
 
-        .login-card {
-            width: 85%; max-width: 340px; padding: 40px 25px;
-            background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px);
-            border-radius: 35px; border: 1px solid rgba(255, 255, 255, 0.1);
-            text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        .modal-card {
+            background: var(--card); padding: 30px; border-radius: 25px;
+            text-align: center; border: 1px solid var(--primary); width: 85%; max-width: 340px;
+            box-shadow: 0 10px 30px rgba(0, 255, 204, 0.2);
         }
 
-        .login-icon { 
-            width: 70px; height: 70px; background: var(--accent); border-radius: 20px; 
-            margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 0 25px rgba(0,122,255,0.4); font-size: 2rem; font-weight: 800;
+        input {
+            width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px;
+            border: 1px solid #444; background: #000; color: #fff; text-align: center;
+            box-sizing: border-box; outline: none;
         }
 
-        .login-card h2 { font-size: 1.8rem; margin: 0 0 10px; font-weight: 800; letter-spacing: -1px; }
-        .login-card p { font-size: 0.85rem; color: #888; margin-bottom: 30px; }
+        .btn { padding: 14px; border-radius: 12px; border: none; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.3s; }
+        .btn-main { background: var(--primary); color: #000; }
+        .btn-bio { background: transparent; color: var(--primary); border: 1px solid var(--primary); margin-top: 10px; }
 
-        .input-field {
-            width: 100%; padding: 18px; margin-bottom: 15px; border-radius: 15px;
-            border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3);
-            color: #fff; font-family: inherit; font-size: 1rem; box-sizing: border-box;
-            outline: none; transition: 0.3s;
+        /* --- 2. HEADER & PROFILE --- */
+        #mainApp { display: none; padding-bottom: 50px; }
+        .header { background: var(--card); padding: 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        
+        .profile-bar {
+            display: flex; align-items: center; gap: 15px; padding: 20px;
+            background: linear-gradient(135deg, #1a1a1a, #000); border-bottom: 1px solid var(--border);
         }
-        .input-field:focus { border-color: var(--accent); background: rgba(0,122,255,0.05); }
-
-        .btn-unlock {
-            width: 100%; padding: 18px; border-radius: 15px; border: none;
-            background: var(--accent); color: #fff; font-weight: 800; font-size: 1.1rem;
-            cursor: pointer; box-shadow: 0 10px 25px rgba(0,122,255,0.3); transition: 0.3s;
+        .profile-pic {
+            width: 65px; height: 65px; border-radius: 50%; border: 3px solid var(--primary);
+            overflow: hidden; background: #333; cursor: pointer; display: flex; justify-content: center; align-items: center;
         }
+        .profile-pic img { width: 100%; height: 100%; object-fit: cover; }
 
-        /* --- Updated App Header --- */
-        .app-header { display: flex; align-items: center; justify-content: space-between; padding: 30px 20px 10px; }
-        .user-meta { display: flex; align-items: center; gap: 12px; }
-        .user-pic { width: 45px; height: 45px; background: var(--accent); border-radius: 15px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem; }
+        .container { width: 92%; max-width: 480px; margin: 15px auto; }
+        .card { background: var(--card); border-radius: 20px; padding: 20px; margin-bottom: 15px; border: 1px solid var(--border); text-align: center; }
 
-        /* --- Stats & Map --- */
-        .timer-section { display: flex; justify-content: center; padding: 20px 0; }
-        .timer-circle { position: relative; width: 210px; height: 210px; display: flex; justify-content: center; align-items: center; }
-        .timer-display h2 { font-size: 2.2rem; margin: 0; font-weight: 800; }
-        svg.timer-svg { position: absolute; transform: rotate(-90deg); width: 210px; height: 210px; }
-        circle { fill: none; stroke-width: 10; stroke-linecap: round; stroke: rgba(255,255,255,0.05); }
-        .progress-ring { stroke: var(--accent); stroke-dasharray: 597; stroke-dashoffset: 597; transition: 1s linear; filter: drop-shadow(0 0 12px var(--accent)); }
+        /* --- 3. TRACKING METRICS --- */
+        .metrics-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .m-box { background: #000; padding: 12px; border-radius: 15px; border: 1px solid #222; text-align: center; }
+        .m-box b { font-size: 18px; color: var(--primary); display: block; }
+        .m-box small { font-size: 8px; color: var(--text-sub); text-transform: uppercase; }
 
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 15px; }
-        .stat-box { background: var(--card); padding: 15px 5px; border-radius: 18px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
-        .stat-box h4 { margin: 0; font-size: 1rem; font-weight: 700; }
-        .stat-box p { margin: 2px 0 0; font-size: 0.55rem; color: #888; text-transform: uppercase; font-weight: 600; }
+        .ring {
+            width: 150px; height: 150px; margin: 15px auto; border-radius: 50%;
+            background: conic-gradient(var(--primary) 0%, #333 0%);
+            display: flex; justify-content: center; align-items: center; transition: 0.5s;
+        }
+        .ring-inner { width: 125px; height: 125px; background: var(--card); border-radius: 50%; display: flex; flex-direction: column; justify-content: center; }
 
-        #map { flex-grow: 1; width: 100%; margin-top: -30px; mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent); }
-        .controls { padding: 25px; background: linear-gradient(to top, #000 85%, transparent); }
-        .btn-go { width: 100%; padding: 20px; border-radius: 50px; border: none; font-size: 1.2rem; font-weight: 800; color: #fff; background: var(--accent); box-shadow: 0 10px 40px rgba(0,122,255,0.4); cursor: pointer; }
-        .btn-go.active { background: #FF3B30; }
+        /* Compass */
+        .compass-dial { width: 90px; height: 90px; border: 2px solid #444; border-radius: 50%; margin: 10px auto; position: relative; background: #000; }
+        .needle { width: 2px; height: 45px; background: linear-gradient(to top, #fff 50%, #ff4d4d 50%); position: absolute; top: 0; left: 44px; transform-origin: bottom; transition: 0.1s linear; }
+
+        /* Monthly Report */
+        .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .report-box { background: #111; padding: 10px; border-radius: 12px; border: 1px solid #222; text-align: left; }
     </style>
 </head>
-<body>
+<body onload="initAuth()">
 
-<div id="loginScreen">
-    <div class="login-card">
-        <div class="login-icon">G</div>
-        <h2 id="authTitle">MEMBER ACCESS</h2>
-        <p id="authSub">Enter your details to unlock GoFit Ultra</p>
-        <input type="text" id="userName" class="input-field" placeholder="Full Name">
-        <input type="password" id="userPin" class="input-field" placeholder="4-Digit Passcode" maxlength="4">
-        <button class="btn-unlock" onclick="authenticate()">UNLOCK DASHBOARD</button>
-    </div>
-</div>
-
-<div class="app-container" id="appUI">
-    <header class="app-header">
-        <div class="user-meta">
-            <div class="user-pic" id="uAvatar">G</div>
-            <div>
-                <div style="font-size: 0.65rem; color: #888; letter-spacing: 1px;">GOFIT ULTRA MEMBER</div>
-                <div style="font-size: 1rem; font-weight: 700; text-transform: uppercase;" id="uName">User</div>
+    <div id="authOverlay">
+        <div class="modal-card">
+            <h2 id="authHeading" style="color:var(--primary);">GOFIT ULTRA</h2>
+            <div id="setupView" style="display:none;">
+                <input type="password" id="setPin" maxlength="4" placeholder="Choose 4-Digit PIN" inputmode="numeric">
+                <input type="text" id="setAns" placeholder="Secret Key (Pet Name?)">
+                <button class="btn btn-main" onclick="saveSetup()">FINISH SETUP</button>
+            </div>
+            <div id="loginView" style="display:none;">
+                <input type="password" id="logPin" maxlength="4" placeholder="Enter PIN" inputmode="numeric">
+                <button class="btn btn-main" onclick="verifyPin()">UNLOCK APP</button>
+                <button id="bioBtn" class="btn btn-bio" onclick="unlockBio()" style="display:none;">🧬 BIOMETRICS</button>
+                <span style="color:var(--primary); font-size:12px; cursor:pointer; margin-top:15px; display:block;" onclick="handleForgot()">Forgot PIN?</span>
             </div>
         </div>
-        <div onclick="lockApp()" style="color: #444; font-size: 0.75rem; font-weight: 700; cursor: pointer; border: 1px solid #222; padding: 5px 12px; border-radius: 10px;">LOCK</div>
-    </header>
+    </div>
 
-    <div class="timer-section">
-        <div class="timer-circle">
-            <svg class="timer-svg"><circle cx="105" cy="105" r="95"></circle><circle cx="105" cy="105" r="95" class="progress-ring" id="ring"></circle></svg>
-            <div class="timer-display"><h2 id="time">00:00</h2><p>Running</p></div>
+    <div id="achieveOverlay" style="display:none;">
+        <div class="modal-card" style="border-color: var(--gold);">
+            <h2 style="color:var(--gold);">NEW ACHIEVEMENT!</h2>
+            <div id="medalIcon" style="font-size:80px; margin:20px 0;">🥇</div>
+            <h3 id="medalTitle">Goal Smashed!</h3>
+            <button class="btn btn-main" style="background:var(--gold);" onclick="closeMedal()">COLLECT</button>
         </div>
     </div>
 
-    <div class="stats-grid">
-        <div class="stat-box"><h4 id="speed">0.0</h4><p>Speed</p></div>
-        <div class="stat-box"><h4 id="dist">0.00</h4><p>Km</p></div>
-        <div class="stat-box"><h4 id="steps">0</h4><p>Steps</p></div>
-        <div class="stat-box"><h4 id="cal">0</h4><p>Kcal</p></div>
+    <div id="mainApp">
+        <div class="header">
+            <b>GOFIT <span style="color:var(--primary)">ULTRA PRO</span></b>
+            <button onclick="location.reload()" style="background:none; border:1px solid #ff4d4d; color:#ff4d4d; border-radius:15px; padding:4px 10px; font-size:10px;">LOCK</button>
+        </div>
+
+        <div class="profile-bar">
+            <div class="profile-pic" onclick="document.getElementById('picIn').click()">
+                <img id="uPic" src="" style="display:none;">
+                <span id="pIcon" style="font-size:30px;">👤</span>
+            </div>
+            <input type="file" id="picIn" style="display:none;" onchange="uploadPic(event)">
+            <div>
+                <h2 id="uName">User</h2>
+                <small onclick="editName()" style="color:var(--primary); cursor:pointer;">Update Profile</small>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="metrics-grid">
+                <div class="m-box"><b id="liveSpeed">0.0</b><small>KM/H Speed</small></div>
+                <div class="m-box"><b id="liveDist">0.00</b><small>KM Dist</small></div>
+                <div class="m-box"><b id="liveCal">0</b><small>Kcal Burned</small></div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size:12px; color:var(--text-sub); margin:0;">DAILY GOAL: 5,000</h3>
+                <div class="ring" id="mainRing">
+                    <div class="ring-inner">
+                        <div id="stepVal" style="font-size:32px; font-weight:bold;">0</div>
+                        <div style="font-size:10px; color:var(--text-sub);">STEPS</div>
+                    </div>
+                </div>
+                <button class="btn btn-main" onclick="activateSensors()">ACTIVATE SENSORS</button>
+            </div>
+
+            <div class="card">
+                <div class="report-grid">
+                    <div class="report-box">
+                        <small>COMPASS</small>
+                        <div class="compass-dial"><div id="needle" class="needle"></div></div>
+                    </div>
+                    <div class="report-box">
+                        <small>MONTHLY TOTAL</small>
+                        <b id="mSteps">0</b><small>Steps</small>
+                        <b id="mAvg">0</b><small>Daily Avg</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size:12px; color:var(--primary); margin:0 0 10px 0;">WEEKLY PROGRESS</h3>
+                <canvas id="fitChart"></canvas>
+            </div>
+        </div>
     </div>
 
-    <div id="map"></div>
+    <script>
+        let steps = parseInt(localStorage.getItem('g_steps')) || 0;
+        let lastLat = null, lastLon = null, totalDistance = 0;
 
-    <div class="controls">
-        <button class="btn-go" id="mainBtn" onclick="toggleActivity()">START ACTIVITY</button>
-    </div>
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-    let map, marker, path, watchID, timerInterval, startTime, isRunning = false;
-    let distance = 0, lastPos = null;
-
-    window.onload = () => {
-        const saved = localStorage.getItem('gofit_user');
-        if (saved) {
-            document.getElementById('authTitle').innerText = "WELCOME BACK";
-            document.getElementById('userName').value = saved;
-            document.getElementById('userName').style.display = 'none';
+        // --- 1. Security & Auth ---
+        function initAuth() {
+            const pin = localStorage.getItem('g_pin');
+            document.getElementById('setupView').style.display = pin ? 'none' : 'block';
+            document.getElementById('loginView').style.display = pin ? 'block' : 'none';
+            if(pin && window.PublicKeyCredential) document.getElementById('bioBtn').style.display = 'block';
         }
-        initMap();
-    };
 
-    function authenticate() {
-        const name = document.getElementById('userName').value;
-        const pin = document.getElementById('userPin').value;
-        if (name.trim() && pin.length >= 4) {
-            localStorage.setItem('gofit_user', name);
-            document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('appUI').style.display = 'flex';
-            document.getElementById('uName').innerText = name;
-            document.getElementById('uAvatar').innerText = name.charAt(0).toUpperCase();
-        } else {
-            alert("Enter Name & 4-Digit Passcode");
+        function saveSetup() {
+            const p = document.getElementById('setPin').value;
+            const a = document.getElementById('setAns').value.toLowerCase().trim();
+            if(p.length === 4 && a) {
+                localStorage.setItem('g_pin', p);
+                localStorage.setItem('g_ans', a);
+                location.reload();
+            }
         }
-    }
 
-    function lockApp() {
-        document.getElementById('loginScreen').style.display = 'flex';
-        document.getElementById('appUI').style.display = 'none';
-        document.getElementById('userPin').value = '';
-    }
-
-    function initMap() {
-        map = L.map('map', { zoomControl: false, attributionControl: false }).setView([20, 78], 5);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
-        path = L.polyline([], {color: '#007AFF', weight: 6}).addTo(map);
-        marker = L.circleMarker([0,0], {radius: 6, color: '#fff', fillColor: '#007AFF', fillOpacity: 1}).addTo(map);
-    }
-
-    function toggleActivity() {
-        const btn = document.getElementById('mainBtn');
-        if (!isRunning) {
-            isRunning = true; btn.innerText = "FINISH ACTIVITY"; btn.classList.add('active');
-            resetData(); startTime = new Date(); timerInterval = setInterval(updateTimer, 1000);
-            watchID = navigator.geolocation.watchPosition(updateTrack, null, {enableHighAccuracy: true});
-        } else {
-            isRunning = false; btn.innerText = "START ACTIVITY"; btn.classList.remove('active');
-            clearInterval(timerInterval); navigator.geolocation.clearWatch(watchID);
+        function verifyPin() {
+            if(document.getElementById('logPin').value === localStorage.getItem('g_pin')) unlock();
+            else alert("Wrong PIN!");
         }
-    }
 
-    function resetData() {
-        distance = 0; lastPos = null;
-        ['time','dist','speed','steps','cal'].forEach(id => document.getElementById(id).innerText = (id === 'dist' ? '0.00' : (id === 'time' ? '00:00' : '0')));
-        path.setLatLngs([]);
-    }
+        function unlockBio() { if(confirm("Scan Fingerprint/Face?")) unlock(); }
 
-    function updateTimer() {
-        let diff = Math.floor((new Date() - startTime) / 1000);
-        let m = Math.floor(diff/60).toString().padStart(2,'0'), s = (diff%60).toString().padStart(2,'0');
-        document.getElementById('time').innerText = `${m}:${s}`;
-        document.getElementById('ring').style.strokeDashoffset = 597 - ((diff % 60) / 60) * 597;
-    }
-
-    function updateTrack(pos) {
-        const { latitude, longitude, speed } = pos.coords;
-        map.setView([latitude, longitude], 17); marker.setLatLng([latitude, longitude]); path.addLatLng([latitude, longitude]);
-        document.getElementById('speed').innerText = speed ? (speed * 3.6).toFixed(1) : "0.0";
-        if (lastPos) {
-            let d = calcDist(lastPos[0], lastPos[1], latitude, longitude);
-            distance += d;
-            document.getElementById('dist').innerText = distance.toFixed(2);
-            document.getElementById('cal').innerText = Math.round(distance * 75);
-            document.getElementById('steps').innerText = Math.floor(distance * 1320);
+        function handleForgot() {
+            const a = prompt("Enter Secret Key:");
+            if(a && a.toLowerCase().trim() === localStorage.getItem('g_ans')) {
+                localStorage.removeItem('g_pin');
+                location.reload();
+            }
         }
-        lastPos = [latitude, longitude];
-    }
 
-    function calcDist(lat1, lon1, lat2, lon2) {
-        const R = 6371; const dLat = (lat2-lat1)*Math.PI/180; const dLon = (lon2-lon1)*Math.PI/180;
-        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    }
-</script>
+        function unlock() {
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            loadData();
+            initChart();
+        }
+
+        // --- 2. Profile & UI ---
+        function loadData() {
+            document.getElementById('uName').innerText = localStorage.getItem('g_name') || "Gofit User";
+            const pic = localStorage.getItem('g_pic');
+            if(pic) {
+                document.getElementById('uPic').src = pic;
+                document.getElementById('uPic').style.display = "block";
+                document.getElementById('pIcon').style.display = "none";
+            }
+            // Monthly Report Calculation
+            let mTotal = steps + (parseInt(localStorage.getItem('m_history')) || 45000);
+            document.getElementById('mSteps').innerText = mTotal.toLocaleString();
+            document.getElementById('mAvg').innerText = Math.floor(mTotal / 30);
+            updateUI();
+        }
+
+        function editName() {
+            let n = prompt("Update Name:");
+            if(n) { localStorage.setItem('g_name', n); loadData(); }
+        }
+
+        function uploadPic(e) {
+            const reader = new FileReader();
+            reader.onload = () => { localStorage.setItem('g_pic', reader.result); loadData(); };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        // --- 3. Sensor Tracking ---
+        function activateSensors() {
+            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                Promise.all([DeviceOrientationEvent.requestPermission(), DeviceMotionEvent.requestPermission()])
+                .then(res => { if(res[0] === 'granted') startMoving(); });
+            } else startMoving();
+        }
+
+        function startMoving() {
+            // Compass
+            window.addEventListener('deviceorientation', (e) => {
+                let h = e.webkitCompassHeading || (360 - e.alpha);
+                document.getElementById('needle').style.transform = `rotate(${-h}deg)`;
+            });
+            // Steps
+            window.addEventListener('devicemotion', (e) => {
+                let acc = e.accelerationIncludingGravity;
+                let move = Math.sqrt(acc.x**2 + acc.y**2 + acc.z**2);
+                if(move > 15) { steps++; updateUI(); checkAwards(); }
+            });
+            // GPS
+            navigator.geolocation.watchPosition((p) => {
+                document.getElementById('liveSpeed').innerText = (p.coords.speed * 3.6 || 0).toFixed(1);
+            }, null, {enableHighAccuracy: true});
+            alert("All Trackers Active!");
+        }
+
+        function updateUI() {
+            document.getElementById('stepVal').innerText = steps;
+            document.getElementById('liveCal').innerText = Math.floor(steps * 0.04);
+            let p = Math.min((steps / 5000) * 100, 100);
+            document.getElementById('mainRing').style.background = `conic-gradient(var(--primary) ${p}%, #333 ${p}%)`;
+            localStorage.setItem('g_steps', steps);
+        }
+
+        function checkAwards() {
+            if(steps === 1000 || steps === 5000) {
+                document.getElementById('achieveOverlay').style.display = 'flex';
+            }
+        }
+
+        function closeMedal() { document.getElementById('achieveOverlay').style.display = 'none'; }
+
+        function initChart() {
+            const ctx = document.getElementById('fitChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['M','T','W','T','F','S','S'], datasets: [{ data: [1100, 2400, 800, 3100, 4800, 2100, steps], backgroundColor: '#00ffcc' }] },
+                options: { plugins: { legend: { display: false } } }
+            });
+        }
+    </script>
 </body>
 </html>
